@@ -1,0 +1,14 @@
+{
+  "goal": "Cinematic brand introduction for Delta Crown Extensions",
+  "url": "https://deltacrown.com",
+  "steps": [
+    { "step": 1, "intent": "Open the Delta Crown homepage and let the hero brand image breathe." },
+    { "step": 2, "intent": "Scroll into the signature services section." },
+    { "step": 3, "intent": "Linger on the Crown Weft Transformation card." },
+    { "step": 4, "intent": "Linger on the Fusion Extensions card." },
+    { "step": 5, "intent": "Linger on the Color Your Crown card." },
+    { "step": 6, "intent": "Scroll to the award and recognition section." },
+    { "step": 7, "intent": "Scroll to the Hair to Stay mission section." },
+    { "step": 8, "intent": "Scroll to the franchise / now-franchising call to action." }
+  ]
+}

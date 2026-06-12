@@ -1,0 +1,81 @@
+name: 'Recast Train'
+description: 'Generate a narrated training/demo video from a goal + URL using Recast Studio'
+
+inputs:
+  goal:
+    description: 'Plain-language description of what to demonstrate (e.g. "Show the new checkout flow")'
+    required: true
+  url:
+    description: 'Target URL for the demo (e.g. staging environment)'
+    required: true
+  voice:
+    description: 'Voice ID for narration (plain Kokoro name, "clone:NAME", or "elevenlabs:VOICE_ID")'
+    required: false
+    default: 'af_heart'
+  output:
+    description: 'Output file path for the generated video'
+    required: false
+    default: 'recast-output.mp4'
+  recast-ref:
+    description: 'Branch / tag / SHA of t-granlund/recast-studio to clone (default: main)'
+    required: false
+    default: 'main'
+
+outputs:
+  video-path:
+    description: 'Absolute path to the generated video file'
+    value: ${{ steps.run-recast.outputs.video-path }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node 20
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+
+    - name: Install ffmpeg
+      shell: bash
+      run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+
+    # Always clone the upstream repo at a known ref. The previous version of
+    # this action first tried `npm install -g recast-studio` and fell back to a
+    # git clone; that branched on the existence of an unrelated npm package and
+    # made the runtime non-deterministic. Cloning is the only supported path.
+    - name: Clone Recast Studio
+      shell: bash
+      env:
+        RECAST_REF: ${{ inputs.recast-ref }}
+      run: |
+        git clone --depth 1 --branch "$RECAST_REF" https://github.com/t-granlund/recast-studio /tmp/recast-studio
+        cd /tmp/recast-studio
+        npm ci
+        echo "RECAST_DIR=/tmp/recast-studio" >> "$GITHUB_ENV"
+
+    - name: Install Playwright Chromium
+      shell: bash
+      run: cd "$RECAST_DIR" && npx playwright install chromium --with-deps
+
+    # Inputs flow via env vars so user-controlled strings can not break out of
+    # the run: block into a shell.
+    - name: Generate demo video
+      id: run-recast
+      shell: bash
+      env:
+        GOAL: ${{ inputs.goal }}
+        URL: ${{ inputs.url }}
+        VOICE: ${{ inputs.voice }}
+        OUTPUT: ${{ inputs.output }}
+        CI: 'true'
+        RECAST_HEADLESS: '1'
+      run: |
+        mkdir -p "$(dirname "$OUTPUT")"
+        node "$RECAST_DIR/bin/recast.js" train \
+          --goal "$GOAL" \
+          --url  "$URL" \
+          --voice "$VOICE" \
+          --output "$OUTPUT"
+
+        ABS_PATH="$(realpath "$OUTPUT")"
+        echo "video-path=$ABS_PATH" >> "$GITHUB_OUTPUT"
+        echo "Generated video: $ABS_PATH"

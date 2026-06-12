@@ -1,0 +1,22 @@
+{
+  "name": "recast-studio",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "bin": { "recast": "./bin/recast.js" },
+  "scripts": {
+    "start": "node bin/recast.js",
+    "studio": "node bin/recast.js studio",
+    "test": "node --test scripts/tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "commander": "^12.0.0",
+    "kokoro-js": "^1.2.1",
+    "openai": "^5.0.0",
+    "playwright": "^1.60.0",
+    "playwright-recast": "^0.15.1",
+    "sharp": "^0.33.0"
+  },
+  "engines": { "node": ">=20" }
+}

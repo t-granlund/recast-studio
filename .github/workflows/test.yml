@@ -1,0 +1,52 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Cancel in-flight runs on the same ref when a newer commit arrives so we
+# don't burn a runner verifying stale code.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # Action versions below use floating major tags for readability. For
+      # supply-chain hardening, enable Dependabot's "github-actions" ecosystem
+      # so it can rewrite these to immutable commit SHAs.
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      # CLI boot smoke — make sure `--help` and the LLM-less plan path still
+      # work after a dependency bump. Catches regressions where adding an
+      # import accidentally pulls in playwright/sharp eagerly.
+      - name: CLI smoke (no LLM, no chromium, no ffmpeg)
+        run: |
+          node bin/recast.js --help
+          node bin/recast.js train --help
+          node bin/recast.js train \
+            --goal "ci smoke" \
+            --url  "https://example.com" \
+            --output /tmp/ci-smoke.mp4 \
+            --dry-run --simulate-plan

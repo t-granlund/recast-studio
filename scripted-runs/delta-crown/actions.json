@@ -1,0 +1,28 @@
+{
+  "url": "https://deltacrown.com",
+  "viewport": { "width": 1920, "height": 1080 },
+  "actions": [
+    { "action": "goto", "url": "https://deltacrown.com", "reason": "Open the homepage" },
+    { "action": "wait", "ms": 2500, "reason": "Let hero render" },
+    { "action": "scroll", "y": 0, "reason": "Stay at hero" },
+    { "action": "wait", "ms": 5500, "reason": "Hold on hero for opening narration" },
+    { "action": "scroll", "y": 600, "reason": "Reveal services" },
+    { "action": "wait", "ms": 3000, "reason": "Hold on services intro" },
+    { "action": "scroll", "y": 1100, "reason": "Crown Weft area" },
+    { "action": "wait", "ms": 3500, "reason": "Linger on Crown Weft" },
+    { "action": "scroll", "y": 1700, "reason": "Fusion area" },
+    { "action": "wait", "ms": 3500, "reason": "Linger on Fusion" },
+    { "action": "scroll", "y": 2300, "reason": "Color Your Crown area" },
+    { "action": "wait", "ms": 3500, "reason": "Linger on Color Your Crown" },
+    { "action": "scroll", "y": 3000, "reason": "Award / recognition section" },
+    { "action": "wait", "ms": 4500, "reason": "Hold for 2024 award narration" },
+    { "action": "scroll", "y": 3800, "reason": "Mission / Hair to Stay section" },
+    { "action": "wait", "ms": 5500, "reason": "Hold for mission narration" },
+    { "action": "scroll", "y": 4600, "reason": "Testimonials / community" },
+    { "action": "wait", "ms": 4000, "reason": "Hold on testimonials" },
+    { "action": "scroll", "y": 5400, "reason": "Franchise CTA region" },
+    { "action": "wait", "ms": 6000, "reason": "Hold for franchise pitch" },
+    { "action": "scroll", "y": 6200, "reason": "Footer / contact" },
+    { "action": "wait", "ms": 4000, "reason": "Hold for closing line" }
+  ]
+}

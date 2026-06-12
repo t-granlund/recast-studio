@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Recast Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root { --bg:#0b0f17; --panel:#121826; --text:#e6edf3; --muted:#9aa4b2; --accent:#5b8def; --border:#1f2a3a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, "Inter", sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:18px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--accent); }
+  main { max-width:880px; margin:0 auto; padding:24px; display:grid; gap:16px; }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:6px; }
+  input, textarea, select { width:100%; background:#0a0f1a; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px; font:inherit; }
+  textarea { min-height:80px; resize:vertical; }
+  .row { display:grid; gap:12px; grid-template-columns:1fr 1fr; }
+  .row3 { display:grid; gap:12px; grid-template-columns:1fr 1fr 1fr; }
+  .check { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+  .check input { width:auto; }
+  button { background:var(--accent); color:white; border:0; padding:10px 18px; border-radius:8px; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:0.5; cursor:not-allowed; }
+  pre { background:#0a0f1a; padding:12px; border-radius:8px; max-height:320px; overflow:auto; font-size:12px; white-space:pre-wrap; }
+  video { width:100%; border-radius:8px; margin-top:12px; }
+  small { color:var(--muted); }
+</style>
+</head>
+<body>
+<header><div class="dot"></div><strong>Recast Studio</strong><small style="color:var(--muted)">&nbsp;goal + URL → MP4</small></header>
+<main>
+  <div class="panel">
+    <label>Goal</label>
+    <textarea id="goal" placeholder="Show how to file an expense report"></textarea>
+    <div class="row" style="margin-top:12px">
+      <div>
+        <label>URL</label>
+        <input id="url" placeholder="https://demo.example.com" />
+      </div>
+      <div>
+        <label>Output filename</label>
+        <input id="output" placeholder="training.mp4" />
+      </div>
+    </div>
+    <div class="row3" style="margin-top:12px">
+      <div>
+        <label>Voice</label>
+        <select id="voice"><option value="af_heart">af_heart</option></select>
+      </div>
+      <div>
+        <label>LLM (optional)</label>
+        <select id="llm">
+          <option value="">auto-detect</option>
+          <option value="synthetic">synthetic</option>
+          <option value="claude">claude</option>
+          <option value="codex">codex</option>
+          <option value="openai">openai</option>
+        </select>
+      </div>
+      <div>
+        <label>Brand file (optional)</label>
+        <input id="brand" placeholder="path/to/brand.json" />
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label class="check"><input type="checkbox" id="refreshBrand" /> Force re-extract brand</label>
+      <div style="display:flex; align-items:flex-end; justify-content:flex-end">
+        <button id="start">Start</button>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <label>Progress</label>
+    <pre id="log">(waiting)</pre>
+    <div id="result"></div>
+  </div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const log = $('log');
+  function append(line) { log.textContent = (log.textContent === '(waiting)' ? '' : log.textContent) + line; log.scrollTop = log.scrollHeight; }
+
+  fetch('/api/voices').then(r => r.json()).then(vs => {
+    if (!Array.isArray(vs) || !vs.length) return;
+    $('voice').innerHTML = vs.map(v => `<option value="${v}">${v}</option>`).join('');
+  }).catch(()=>{});
+
+  const es = new EventSource('/api/events');
+  es.addEventListener('log', (e) => { append(JSON.parse(e.data).line); });
+  es.addEventListener('done', (e) => {
+    const { code, file } = JSON.parse(e.data);
+    append(`\n[done] exit ${code}\n`);
+    $('start').disabled = false;
+    if (file) {
+      const safeFile = String(file).replace(/"/g, '&quot;');
+      $('result').innerHTML = `<video controls src="${safeFile}"></video>`;
+    }
+  });
+
+  $('start').onclick = async () => {
+    const goal = $('goal').value.trim();
+    const url = $('url').value.trim();
+    const output = $('output').value.trim();
+    const voice = $('voice').value;
+    const llm = $('llm').value || null;
+    const brand = $('brand').value.trim() || null;
+    const refreshBrand = $('refreshBrand').checked;
+    if (!goal || !url) return alert('Goal and URL required');
+    $('start').disabled = true;
+    log.textContent = '';
+    const r = await fetch('/api/train', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ goal, url, output, voice, llm, brand, refreshBrand }),
+    });
+    if (!r.ok) { append('[error] ' + await r.text()); $('start').disabled = false; }
+  };
+</script>
+</body>
+</html>

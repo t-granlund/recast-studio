@@ -1,0 +1,12 @@
+node_modules/
+output/
+.env
+*.mp4
+*.wav
+*.srt
+trace.zip
+.DS_Store
+output/
+voices/*
+!voices/.gitkeep
+*.log

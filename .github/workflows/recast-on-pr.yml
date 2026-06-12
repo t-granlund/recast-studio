@@ -1,0 +1,153 @@
+name: Recast — Generate PR Demo Video
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# Cancel an in-flight demo when a new commit is pushed to the same PR — no
+# point burning a runner on a stale revision.
+concurrency:
+  group: recast-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recast-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      # NOTE: action versions below use floating major tags for readability. For
+      # supply-chain hardening, enable Dependabot's "github-actions" ecosystem
+      # so it can rewrite these to immutable commit SHAs.
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+
+      - name: npm ci
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium --with-deps
+
+      # PR_BODY is read from env inside the helper script — never interpolated
+      # into a shell command — so a PR opener can not run arbitrary commands.
+      - name: Parse recast directive
+        id: parse
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node .github/scripts/parse-recast-directive.mjs
+
+      - name: Skip (no directive)
+        if: steps.parse.outputs.skip == 'true'
+        run: echo "No recast block found in PR body — nothing to do."
+
+      # All user-controlled values flow through env vars and are referenced as
+      # "$GOAL" / "$URL" / "$VOICE" — never via ${{ … }} interpolation — so
+      # the PR opener can not inject shell into this step either.
+      - name: Generate demo video
+        if: steps.parse.outputs.skip != 'true'
+        env:
+          SYNTHETIC_API_KEY: ${{ secrets.SYNTHETIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GOAL: ${{ steps.parse.outputs.goal }}
+          URL: ${{ steps.parse.outputs.url }}
+          VOICE: ${{ steps.parse.outputs.voice }}
+          CI: 'true'
+          RECAST_HEADLESS: '1'
+        run: |
+          mkdir -p output
+          node bin/recast.js train \
+            --goal "$GOAL" \
+            --url  "$URL" \
+            --voice "$VOICE" \
+            --output output/pr-demo.mp4
+
+      - name: Extract preview frame
+        if: steps.parse.outputs.skip != 'true'
+        run: |
+          ffmpeg -i output/pr-demo.mp4 -frames:v 1 -q:v 2 output/pr-demo-preview.jpg
+
+      - name: Gather video stats
+        if: steps.parse.outputs.skip != 'true'
+        id: stats
+        run: |
+          DURATION=$(ffprobe -v error -show_entries format=duration \
+            -of default=noprint_wrappers=1:nokey=1 output/pr-demo.mp4 | \
+            awk '{printf "%dm %ds", int($1/60), int($1)%60}')
+          SIZE=$(du -sh output/pr-demo.mp4 | cut -f1)
+          {
+            echo "duration=$DURATION"
+            echo "size=$SIZE"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload demo artifact
+        if: steps.parse.outputs.skip != 'true'
+        id: artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: recast-pr-${{ github.event.pull_request.number }}-demo
+          path: |
+            output/pr-demo.mp4
+            output/pr-demo-preview.jpg
+          retention-days: 14
+
+      # The body is rendered from output variables on the runner only — no user
+      # content is interpolated into shell commands. The previous version of
+      # this comment embedded an `![]()` pointing at the workflow run page,
+      # which can never resolve to an image; the inline preview is removed and
+      # the user is sent to the artifact download instead.
+      - name: Post PR comment
+        if: steps.parse.outputs.skip != 'true'
+        uses: actions/github-script@v7
+        env:
+          GOAL: ${{ steps.parse.outputs.goal }}
+          URL: ${{ steps.parse.outputs.url }}
+          DURATION: ${{ steps.stats.outputs.duration }}
+          SIZE: ${{ steps.stats.outputs.size }}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const runId = context.runId;
+            const repo  = context.repo;
+            const prNum = context.payload.pull_request.number;
+            const { GOAL, URL, DURATION, SIZE } = process.env;
+            const artifactUrl =
+              `https://github.com/${repo.owner}/${repo.repo}/actions/runs/${runId}`;
+
+            const body = [
+              '## 🎬 Recast Studio generated a demo for this PR',
+              '',
+              `**Goal:** ${GOAL}`,
+              `**URL:** ${URL}`,
+              '',
+              '### Download',
+              `📥 **[Download demo video (pr-demo.mp4)](${artifactUrl})**`,
+              `> Artifacts are retained for 14 days.`,
+              '',
+              `| Stat | Value |`,
+              `|------|-------|`,
+              `| Duration | ${DURATION} |`,
+              `| File size | ${SIZE} |`,
+              '',
+              '---',
+              '_Generated by [Recast Studio](https://github.com/t-granlund/recast-studio) · Add a ` ```recast ` block to your PR body to regenerate._',
+            ].join('\n');
+
+            await github.rest.issues.createComment({
+              owner: repo.owner,
+              repo:  repo.repo,
+              issue_number: prNum,
+              body,
+            });

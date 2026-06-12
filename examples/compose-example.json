@@ -1,0 +1,32 @@
+{
+  "title": "Delta Crown Complete Brand Story",
+  "brand": "scripted-runs/delta-crown/brand.json",
+  "intro": {
+    "type": "title",
+    "text": "Delta Crown Extensions",
+    "subtitle": "The Complete Brand Story",
+    "duration": 3
+  },
+  "outro": {
+    "type": "title",
+    "text": "deltacrown.com",
+    "subtitle": "Now Franchising",
+    "duration": 3
+  },
+  "clips": [
+    {
+      "path": "output/delta-crown-FINAL.mp4",
+      "chapter": "Brand Introduction"
+    },
+    {
+      "path": "output/delta-crown-FINAL.mp4",
+      "chapter": "Crown Weft Walkthrough",
+      "transition": "crossfade"
+    },
+    {
+      "path": "output/delta-crown-FINAL.mp4",
+      "chapter": "Booking Your Visit",
+      "transition": "dip-to-black"
+    }
+  ]
+}

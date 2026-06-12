@@ -1,0 +1,104 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "recast-studio/compose-manifest",
+  "title": "Compose Manifest",
+  "description": "Schema for a Recast Studio multi-clip compose manifest.",
+  "type": "object",
+  "required": ["title", "clips"],
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Overall title used for chapter metadata and the intro card."
+    },
+    "brand": {
+      "type": "string",
+      "description": "Path to a brand.json file. When present, colors are used for intro/outro cards."
+    },
+    "intro": {
+      "type": "object",
+      "description": "Optional intro title card inserted before the first clip.",
+      "required": ["type", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["title"],
+          "description": "Card type. Currently only 'title' is supported."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Main heading text displayed on the intro card."
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Optional subtitle displayed below the main heading."
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30,
+          "default": 3,
+          "description": "Duration of the intro card in seconds."
+        }
+      }
+    },
+    "outro": {
+      "type": "object",
+      "description": "Optional outro title card appended after the last clip.",
+      "required": ["type", "text"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["title"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30,
+          "default": 3
+        }
+      }
+    },
+    "clips": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Ordered list of video clips to stitch together.",
+      "items": {
+        "type": "object",
+        "required": ["path"],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path to the mp4 clip file (relative to CWD or absolute)."
+          },
+          "chapter": {
+            "type": "string",
+            "description": "Chapter marker title. If omitted, no chapter marker is written for this clip."
+          },
+          "transition": {
+            "type": "string",
+            "enum": ["crossfade", "dip-to-black", "slide"],
+            "description": "Transition applied on the leading edge of this clip (from the previous segment)."
+          }
+        }
+      }
+    },
+    "music": {
+      "type": "string",
+      "description": "Path to an audio file mixed in at low volume as background music."
+    }
+  }
+}

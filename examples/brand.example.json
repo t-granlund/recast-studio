@@ -1,0 +1,7 @@
+{
+  "domain": "example.com",
+  "logoPath": "/home/user/.recast-studio/brands/example.com/logo.png",
+  "colors": ["#0a66c2", "#ffffff", "#1f2937"],
+  "font": "Inter, system-ui, sans-serif",
+  "savedAt": "2025-01-01T00:00:00.000Z"
+}

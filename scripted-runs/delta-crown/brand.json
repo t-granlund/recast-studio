@@ -1,0 +1,11 @@
+{
+  "domain": "deltacrown.com",
+  "logoPath": "/home/user/.recast-studio/brands/deltacrown.com/logo.png",
+  "colors": ["#1A1A1A", "#C9A961", "#FFFFFF"],
+  "accentColor": "#C9A961",
+  "bgColor": "#1A1A1A",
+  "fgColor": "#FFFFFF",
+  "font": "serif",
+  "savedAt": "2026-05-15T00:14:18.499Z",
+  "_notes": "Auto-extracted brand had teal #00665e; overridden to charcoal+champagne for cinematic V1 brand intro."
+}
